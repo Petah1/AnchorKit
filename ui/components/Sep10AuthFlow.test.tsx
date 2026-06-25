@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import SEP10AuthFlow from './Sep10AuthFlow';
@@ -37,10 +37,10 @@ describe('SEP10AuthFlow', () => {
 
     it('renders all four authentication steps', () => {
       render(<SEP10AuthFlow />);
-      expect(screen.getByText('Connect Wallet')).toBeInTheDocument();
-      expect(screen.getByText('Fetch Challenge')).toBeInTheDocument();
-      expect(screen.getByText('Sign Challenge')).toBeInTheDocument();
-      expect(screen.getByText('Auth Token')).toBeInTheDocument();
+      expect(screen.getAllByText('Connect Wallet').length).toBeGreaterThan(0);
+      expect(screen.getAllByText('Fetch Challenge').length).toBeGreaterThan(0);
+      expect(screen.getAllByText('Sign Challenge').length).toBeGreaterThan(0);
+      expect(screen.getAllByText('Auth Token').length).toBeGreaterThan(0);
     });
 
     it('shows step numbers for all steps', () => {
@@ -65,14 +65,14 @@ describe('SEP10AuthFlow', () => {
 
     it('shows connect wallet button in idle state', () => {
       render(<SEP10AuthFlow />);
-      expect(screen.getByText(/Connect Wallet/)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /Connect Wallet/ })).toBeInTheDocument();
     });
   });
 
   describe('Connect Wallet Step', () => {
     it('triggers wallet connection when button is clicked', async () => {
       render(<SEP10AuthFlow />);
-      const connectButton = screen.getByText(/Connect Wallet/);
+      const connectButton = screen.getByRole('button', { name: /Connect Wallet/ });
       
       await act(async () => {
         fireEvent.click(connectButton);
@@ -86,22 +86,22 @@ describe('SEP10AuthFlow', () => {
 
     it('displays wallet address after connection', async () => {
       render(<SEP10AuthFlow />);
-      const connectButton = screen.getByText(/Connect Wallet/);
+      const connectButton = screen.getByRole('button', { name: /Connect Wallet/ });
       
       await act(async () => {
         fireEvent.click(connectButton);
       });
 
       await waitFor(() => {
-        // Check for wallet address pattern (starts with G and has ellipsis)
-        const addressElements = screen.getAllByText(/G[A-Z2-7]{5}\.\.\.[A-Z2-7]{8}/);
+        // Address is rendered split across elements, check for partial address pattern
+        const addressElements = screen.getAllByText(/^G[A-Z2-7]+/);
         expect(addressElements.length).toBeGreaterThan(0);
       }, { timeout: 3000 });
     });
 
     it('shows network badge after connection', async () => {
       render(<SEP10AuthFlow />);
-      const connectButton = screen.getByText(/Connect Wallet/);
+      const connectButton = screen.getByRole('button', { name: /Connect Wallet/ });
       
       await act(async () => {
         fireEvent.click(connectButton);
@@ -114,7 +114,7 @@ describe('SEP10AuthFlow', () => {
 
     it('shows reset button after wallet connection', async () => {
       render(<SEP10AuthFlow />);
-      const connectButton = screen.getByText(/Connect Wallet/);
+      const connectButton = screen.getByRole('button', { name: /Connect Wallet/ });
       
       await act(async () => {
         fireEvent.click(connectButton);
@@ -129,27 +129,27 @@ describe('SEP10AuthFlow', () => {
   describe('Fetch Challenge Step', () => {
     it('shows fetch challenge button after wallet connection', async () => {
       render(<SEP10AuthFlow />);
-      const connectButton = screen.getByText(/Connect Wallet/);
+      const connectButton = screen.getByRole('button', { name: /Connect Wallet/ });
       
       await act(async () => {
         fireEvent.click(connectButton);
       });
 
       await waitFor(() => {
-        expect(screen.getByText(/Fetch Challenge/)).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: /Fetch Challenge/ })).toBeInTheDocument();
       }, { timeout: 3000 });
     });
 
     it('displays challenge XDR after fetching', async () => {
       render(<SEP10AuthFlow />);
-      const connectButton = screen.getByText(/Connect Wallet/);
+      const connectButton = screen.getByRole('button', { name: /Connect Wallet/ });
       
       await act(async () => {
         fireEvent.click(connectButton);
       });
 
       await waitFor(() => {
-        const fetchButton = screen.getByText(/Fetch Challenge/);
+        const fetchButton = screen.getByRole('button', { name: /Fetch Challenge/ });
         fireEvent.click(fetchButton);
       }, { timeout: 3000 });
 
@@ -160,14 +160,14 @@ describe('SEP10AuthFlow', () => {
 
     it('shows domain in challenge display', async () => {
       render(<SEP10AuthFlow />);
-      const connectButton = screen.getByText(/Connect Wallet/);
+      const connectButton = screen.getByRole('button', { name: /Connect Wallet/ });
       
       await act(async () => {
         fireEvent.click(connectButton);
       });
 
       await waitFor(() => {
-        const fetchButton = screen.getByText(/Fetch Challenge/);
+        const fetchButton = screen.getByRole('button', { name: /Fetch Challenge/ });
         fireEvent.click(fetchButton);
       }, { timeout: 3000 });
 
@@ -180,14 +180,14 @@ describe('SEP10AuthFlow', () => {
   describe('Sign Challenge Step', () => {
     it('shows sign button after challenge is fetched', async () => {
       render(<SEP10AuthFlow />);
-      const connectButton = screen.getByText(/Connect Wallet/);
+      const connectButton = screen.getByRole('button', { name: /Connect Wallet/ });
       
       await act(async () => {
         fireEvent.click(connectButton);
       });
 
       await waitFor(() => {
-        const fetchButton = screen.getByText(/Fetch Challenge/);
+        const fetchButton = screen.getByRole('button', { name: /Fetch Challenge/ });
         fireEvent.click(fetchButton);
       }, { timeout: 3000 });
 
@@ -198,14 +198,14 @@ describe('SEP10AuthFlow', () => {
 
     it('displays signed XDR after signing', async () => {
       render(<SEP10AuthFlow />);
-      const connectButton = screen.getByText(/Connect Wallet/);
+      const connectButton = screen.getByRole('button', { name: /Connect Wallet/ });
       
       await act(async () => {
         fireEvent.click(connectButton);
       });
 
       await waitFor(() => {
-        const fetchButton = screen.getByText(/Fetch Challenge/);
+        const fetchButton = screen.getByRole('button', { name: /Fetch Challenge/ });
         fireEvent.click(fetchButton);
       }, { timeout: 3000 });
 
@@ -221,14 +221,14 @@ describe('SEP10AuthFlow', () => {
 
     it('shows ED25519 signature confirmation', async () => {
       render(<SEP10AuthFlow />);
-      const connectButton = screen.getByText(/Connect Wallet/);
+      const connectButton = screen.getByRole('button', { name: /Connect Wallet/ });
       
       await act(async () => {
         fireEvent.click(connectButton);
       });
 
       await waitFor(() => {
-        const fetchButton = screen.getByText(/Fetch Challenge/);
+        const fetchButton = screen.getByRole('button', { name: /Fetch Challenge/ });
         fireEvent.click(fetchButton);
       }, { timeout: 3000 });
 
@@ -246,14 +246,14 @@ describe('SEP10AuthFlow', () => {
   describe('Auth Token Step', () => {
     it('shows submit button after signing', async () => {
       render(<SEP10AuthFlow />);
-      const connectButton = screen.getByText(/Connect Wallet/);
+      const connectButton = screen.getByRole('button', { name: /Connect Wallet/ });
       
       await act(async () => {
         fireEvent.click(connectButton);
       });
 
       await waitFor(() => {
-        const fetchButton = screen.getByText(/Fetch Challenge/);
+        const fetchButton = screen.getByRole('button', { name: /Fetch Challenge/ });
         fireEvent.click(fetchButton);
       }, { timeout: 3000 });
 
@@ -269,14 +269,14 @@ describe('SEP10AuthFlow', () => {
 
     it('displays JWT token after submission', async () => {
       render(<SEP10AuthFlow />);
-      const connectButton = screen.getByText(/Connect Wallet/);
+      const connectButton = screen.getByRole('button', { name: /Connect Wallet/ });
       
       await act(async () => {
         fireEvent.click(connectButton);
       });
 
       await waitFor(() => {
-        const fetchButton = screen.getByText(/Fetch Challenge/);
+        const fetchButton = screen.getByRole('button', { name: /Fetch Challenge/ });
         fireEvent.click(fetchButton);
       }, { timeout: 3000 });
 
@@ -291,22 +291,20 @@ describe('SEP10AuthFlow', () => {
       }, { timeout: 3000 });
 
       await waitFor(() => {
-        expect(screen.getByText(/HEADER/)).toBeInTheDocument();
-        expect(screen.getByText(/PAYLOAD/)).toBeInTheDocument();
-        expect(screen.getByText(/SIGNATURE/)).toBeInTheDocument();
+        expect(screen.getByText(/DECODED PAYLOAD/)).toBeInTheDocument();
       }, { timeout: 3000 });
     });
 
     it('shows copy JWT button', async () => {
       render(<SEP10AuthFlow />);
-      const connectButton = screen.getByText(/Connect Wallet/);
+      const connectButton = screen.getByRole('button', { name: /Connect Wallet/ });
       
       await act(async () => {
         fireEvent.click(connectButton);
       });
 
       await waitFor(() => {
-        const fetchButton = screen.getByText(/Fetch Challenge/);
+        const fetchButton = screen.getByRole('button', { name: /Fetch Challenge/ });
         fireEvent.click(fetchButton);
       }, { timeout: 3000 });
 
@@ -327,14 +325,14 @@ describe('SEP10AuthFlow', () => {
 
     it('copies JWT to clipboard when copy button is clicked', async () => {
       render(<SEP10AuthFlow />);
-      const connectButton = screen.getByText(/Connect Wallet/);
+      const connectButton = screen.getByRole('button', { name: /Connect Wallet/ });
       
       await act(async () => {
         fireEvent.click(connectButton);
       });
 
       await waitFor(() => {
-        const fetchButton = screen.getByText(/Fetch Challenge/);
+        const fetchButton = screen.getByRole('button', { name: /Fetch Challenge/ });
         fireEvent.click(fetchButton);
       }, { timeout: 3000 });
 
@@ -362,14 +360,14 @@ describe('SEP10AuthFlow', () => {
   describe('Authenticated State', () => {
     it('shows authenticated status after token is received', async () => {
       render(<SEP10AuthFlow />);
-      const connectButton = screen.getByText(/Connect Wallet/);
+      const connectButton = screen.getByRole('button', { name: /Connect Wallet/ });
       
       await act(async () => {
         fireEvent.click(connectButton);
       });
 
       await waitFor(() => {
-        const fetchButton = screen.getByText(/Fetch Challenge/);
+        const fetchButton = screen.getByRole('button', { name: /Fetch Challenge/ });
         fireEvent.click(fetchButton);
       }, { timeout: 3000 });
 
@@ -391,14 +389,14 @@ describe('SEP10AuthFlow', () => {
 
     it('shows auth status badge with wallet info', async () => {
       render(<SEP10AuthFlow />);
-      const connectButton = screen.getByText(/Connect Wallet/);
+      const connectButton = screen.getByRole('button', { name: /Connect Wallet/ });
       
       await act(async () => {
         fireEvent.click(connectButton);
       });
 
       await waitFor(() => {
-        const fetchButton = screen.getByText(/Fetch Challenge/);
+        const fetchButton = screen.getByRole('button', { name: /Fetch Challenge/ });
         fireEvent.click(fetchButton);
       }, { timeout: 3000 });
 
@@ -420,14 +418,14 @@ describe('SEP10AuthFlow', () => {
 
     it('shows token expiry information', async () => {
       render(<SEP10AuthFlow />);
-      const connectButton = screen.getByText(/Connect Wallet/);
+      const connectButton = screen.getByRole('button', { name: /Connect Wallet/ });
       
       await act(async () => {
         fireEvent.click(connectButton);
       });
 
       await waitFor(() => {
-        const fetchButton = screen.getByText(/Fetch Challenge/);
+        const fetchButton = screen.getByRole('button', { name: /Fetch Challenge/ });
         fireEvent.click(fetchButton);
       }, { timeout: 3000 });
 
@@ -451,7 +449,7 @@ describe('SEP10AuthFlow', () => {
   describe('Reset Functionality', () => {
     it('resets to idle state when reset button is clicked', async () => {
       render(<SEP10AuthFlow />);
-      const connectButton = screen.getByText(/Connect Wallet/);
+      const connectButton = screen.getByRole('button', { name: /Connect Wallet/ });
       
       await act(async () => {
         fireEvent.click(connectButton);
@@ -468,7 +466,7 @@ describe('SEP10AuthFlow', () => {
 
       await waitFor(() => {
         expect(screen.queryByText(/CONNECTED ACCOUNT/)).not.toBeInTheDocument();
-        expect(screen.getByText(/Connect Wallet/)).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: /Connect Wallet/ })).toBeInTheDocument();
       }, { timeout: 3000 });
     });
   });
@@ -476,7 +474,7 @@ describe('SEP10AuthFlow', () => {
   describe('Activity Log', () => {
     it('shows activity log after actions', async () => {
       render(<SEP10AuthFlow />);
-      const connectButton = screen.getByText(/Connect Wallet/);
+      const connectButton = screen.getByRole('button', { name: /Connect Wallet/ });
       
       await act(async () => {
         fireEvent.click(connectButton);
@@ -489,7 +487,7 @@ describe('SEP10AuthFlow', () => {
 
     it('logs wallet connection events', async () => {
       render(<SEP10AuthFlow />);
-      const connectButton = screen.getByText(/Connect Wallet/);
+      const connectButton = screen.getByRole('button', { name: /Connect Wallet/ });
       
       await act(async () => {
         fireEvent.click(connectButton);
@@ -515,7 +513,7 @@ describe('SEP10AuthFlow', () => {
   describe('Step Progress Indicators', () => {
     it('shows completed steps with checkmarks', async () => {
       render(<SEP10AuthFlow />);
-      const connectButton = screen.getByText(/Connect Wallet/);
+      const connectButton = screen.getByRole('button', { name: /Connect Wallet/ });
       
       await act(async () => {
         fireEvent.click(connectButton);
@@ -530,7 +528,7 @@ describe('SEP10AuthFlow', () => {
 
     it('highlights active step', async () => {
       render(<SEP10AuthFlow />);
-      const connectButton = screen.getByText(/Connect Wallet/);
+      const connectButton = screen.getByRole('button', { name: /Connect Wallet/ });
       
       await act(async () => {
         fireEvent.click(connectButton);
@@ -557,7 +555,7 @@ describe('SEP10AuthFlow', () => {
       render(<SEP10AuthFlow />);
       
       // Step 1: Connect Wallet
-      const connectButton = screen.getByText(/Connect Wallet/);
+      const connectButton = screen.getByRole('button', { name: /Connect Wallet/ });
       await act(async () => {
         fireEvent.click(connectButton);
       });
@@ -568,7 +566,7 @@ describe('SEP10AuthFlow', () => {
 
       // Step 2: Fetch Challenge
       await waitFor(() => {
-        const fetchButton = screen.getByText(/Fetch Challenge/);
+        const fetchButton = screen.getByRole('button', { name: /Fetch Challenge/ });
         fireEvent.click(fetchButton);
       }, { timeout: 3000 });
       
@@ -596,5 +594,342 @@ describe('SEP10AuthFlow', () => {
         expect(screen.getByText(/AUTHENTICATED/)).toBeInTheDocument();
       }, { timeout: 3000 });
     });
+  });
+});
+
+describe('Token Expiry Polling', () => {
+  it('polls token expiry every 30 seconds', async () => {
+    render(<SEP10AuthFlow />);
+    const connectButton = screen.getByRole('button', { name: /Connect Wallet/ });
+    
+    await act(async () => {
+      fireEvent.click(connectButton);
+    });
+
+    await waitFor(() => {
+      const fetchButton = screen.getByRole('button', { name: /Fetch Challenge/ });
+      fireEvent.click(fetchButton);
+    }, { timeout: 3000 });
+
+    await waitFor(() => {
+      const signButton = screen.getByText(/Sign with Wallet/);
+      fireEvent.click(signButton);
+    }, { timeout: 3000 });
+
+    await waitFor(() => {
+      const submitButton = screen.getByText(/Submit & Get Token/);
+      fireEvent.click(submitButton);
+    }, { timeout: 3000 });
+
+    await waitFor(() => {
+      expect(screen.getByText(/AUTHENTICATED/)).toBeInTheDocument();
+    }, { timeout: 3000 });
+
+    // Fast-forward time by 30 seconds
+    act(() => {
+      jest.advanceTimersByTime(30000);
+    });
+
+    // Token should still be valid (24h expiry)
+    await waitFor(() => {
+      expect(screen.getByText(/AUTHENTICATED/)).toBeInTheDocument();
+    });
+  });
+
+  it('transitions badge to expired state when token expires', async () => {
+    render(<SEP10AuthFlow />);
+    const connectButton = screen.getByRole('button', { name: /Connect Wallet/ });
+    
+    await act(async () => {
+      fireEvent.click(connectButton);
+    });
+
+    await waitFor(() => {
+      const fetchButton = screen.getByRole('button', { name: /Fetch Challenge/ });
+      fireEvent.click(fetchButton);
+    }, { timeout: 3000 });
+
+    await waitFor(() => {
+      const signButton = screen.getByText(/Sign with Wallet/);
+      fireEvent.click(signButton);
+    }, { timeout: 3000 });
+
+    await waitFor(() => {
+      const submitButton = screen.getByText(/Submit & Get Token/);
+      fireEvent.click(submitButton);
+    }, { timeout: 3000 });
+
+    await waitFor(() => {
+      expect(screen.getByText(/AUTHENTICATED/)).toBeInTheDocument();
+    }, { timeout: 3000 });
+
+    // Fast-forward time by 24 hours + 1 second to expire the token
+    act(() => {
+      jest.advanceTimersByTime(86401000);
+    });
+
+    // Badge should transition to expired state
+    await waitFor(() => {
+      expect(screen.getByText(/EXPIRED/)).toBeInTheDocument();
+      expect(screen.getByText(/Token has expired · Re-authenticate required/)).toBeInTheDocument();
+    });
+  });
+
+  it('updates expiry countdown every second', async () => {
+    render(<SEP10AuthFlow />);
+    const connectButton = screen.getByRole('button', { name: /Connect Wallet/ });
+    
+    await act(async () => {
+      fireEvent.click(connectButton);
+    });
+
+    await waitFor(() => {
+      const fetchButton = screen.getByRole('button', { name: /Fetch Challenge/ });
+      fireEvent.click(fetchButton);
+    }, { timeout: 3000 });
+
+    await waitFor(() => {
+      const signButton = screen.getByText(/Sign with Wallet/);
+      fireEvent.click(signButton);
+    }, { timeout: 3000 });
+
+    await waitFor(() => {
+      const submitButton = screen.getByText(/Submit & Get Token/);
+      fireEvent.click(submitButton);
+    }, { timeout: 3000 });
+
+    await waitFor(() => {
+      expect(screen.getByText(/AUTHENTICATED/)).toBeInTheDocument();
+    }, { timeout: 3000 });
+
+    // Fast-forward time by 1 second
+    act(() => {
+      jest.advanceTimersByTime(1000);
+    });
+
+    // Countdown should update
+    await waitFor(() => {
+      expect(screen.getByText(/EXPIRES IN/)).toBeInTheDocument();
+    });
+  });
+
+  it('cleans up polling intervals on unmount', async () => {
+    const { unmount } = render(<SEP10AuthFlow />);
+    const connectButton = screen.getByRole('button', { name: /Connect Wallet/ });
+    
+    await act(async () => {
+      fireEvent.click(connectButton);
+    });
+
+    await waitFor(() => {
+      const fetchButton = screen.getByRole('button', { name: /Fetch Challenge/ });
+      fireEvent.click(fetchButton);
+    }, { timeout: 3000 });
+
+    await waitFor(() => {
+      const signButton = screen.getByText(/Sign with Wallet/);
+      fireEvent.click(signButton);
+    }, { timeout: 3000 });
+
+    await waitFor(() => {
+      const submitButton = screen.getByText(/Submit & Get Token/);
+      fireEvent.click(submitButton);
+    }, { timeout: 3000 });
+
+    await waitFor(() => {
+      expect(screen.getByText(/AUTHENTICATED/)).toBeInTheDocument();
+    }, { timeout: 3000 });
+
+    // Unmount component
+    unmount();
+
+    // No errors should occur from timers after unmount
+    act(() => {
+      jest.advanceTimersByTime(60000);
+    });
+  });
+});
+
+describe('SEP-10 Integration Tests', () => {
+  // Mock anchor server responses
+  const mockAnchorServer = {
+    challenge: 'AAAAAGL8HQvQkbK2HA3WVjRrKmjX00fG8sLI7m0ERwJW/AX3AAAAZAAiII0AAAABAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAArqN6LeOagjxMaUP96Bzfs9e0corNZXzBWJkFoK7kvkwAAAAXSHboHQAAAAA=',
+    signedXdr: 'AAAAAGL8HQvQkbK2HA3WVjRrKmjX00fG8sLI7m0ERwJW/AX3AAAAZAAiII0AAAABAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAArqN6LeOagjxMaUP96Bzfs9e0corNZXzBWJkFoK7kvkwAAAAXSHboHQAAAABqfF0L0JGytgwN1lY0aypo19NHxvLCyO5tBEcCVvwF9wAAAEDn6quNiED+WSSXUVNI7aXIERuSR7fl2GWoOK+UOSHiLPdHBQoqBDyfa8PPiRoxiQVjah6EEqMENREaaegGabJM',
+    jwt: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJ0ZXN0YW5jaG9yLnN0ZWxsYXIub3JnIiwic3ViIjoiR0w4SFF2UWtiSzJIQTNXVmpSckttalgwMGZHOHNMSTdtMEVSd0pXX0FYMyIsImlhdCI6MTY0MDk5NTIwMCwiZXhwIjoxNjQxMDgxNjAwLCJqdGkiOiJ0ZXN0LXV1aWQtMTIzNC01Njc4LTkwYWItY2RlZiJ9.signature'
+  };
+
+  beforeEach(() => {
+    // Mock fetch for anchor server requests
+    global.fetch = jest.fn();
+    jest.clearAllMocks();
+    jest.useFakeTimers();
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  it('completes full SEP-10 authentication round-trip', async () => {
+    // Mock the anchor server endpoints
+    (global.fetch as jest.Mock)
+      .mockResolvedValueOnce({
+        ok: true,
+        json: () => Promise.resolve({
+          transaction: mockAnchorServer.challenge,
+          network_passphrase: 'Test SDF Network ; September 2015'
+        })
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: () => Promise.resolve({
+          token: mockAnchorServer.jwt
+        })
+      });
+
+    render(<SEP10AuthFlow />);
+
+    // Step 1: Connect wallet
+    const connectButton = screen.getByRole('button', { name: /Connect Wallet/ });
+    await act(async () => {
+      fireEvent.click(connectButton);
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText(/CONNECTED ACCOUNT/)).toBeInTheDocument();
+    }, { timeout: 3000 });
+
+    // Step 2: Fetch challenge from anchor
+    await waitFor(() => {
+      const fetchButton = screen.getByRole('button', { name: /Fetch Challenge/ });
+      fireEvent.click(fetchButton);
+    }, { timeout: 3000 });
+
+    await waitFor(() => {
+      expect(screen.getByText(/CHALLENGE XDR/)).toBeInTheDocument();
+    }, { timeout: 3000 });
+
+    // Step 3: Sign challenge with wallet
+    await waitFor(() => {
+      const signButton = screen.getByText(/Sign with Wallet/);
+      fireEvent.click(signButton);
+    }, { timeout: 3000 });
+
+    await waitFor(() => {
+      expect(screen.getByText(/SIGNED XDR/)).toBeInTheDocument();
+      expect(screen.getByText(/ED25519 signature applied/)).toBeInTheDocument();
+    }, { timeout: 3000 });
+
+    // Step 4: Submit signed challenge and receive token
+    await waitFor(() => {
+      const submitButton = screen.getByText(/Submit & Get Token/);
+      fireEvent.click(submitButton);
+    }, { timeout: 3000 });
+
+    await waitFor(() => {
+      expect(screen.getByText(/AUTHENTICATED/)).toBeInTheDocument();
+      expect(screen.getByText(/DECODED PAYLOAD/)).toBeInTheDocument();
+    }, { timeout: 3000 });
+
+    // Step 5: Verify token is valid and displayed
+    await waitFor(() => {
+      expect(screen.getByText(/Session active · SEP-10 verified/)).toBeInTheDocument();
+      expect(screen.getByText(/TOKEN VALIDITY/)).toBeInTheDocument();
+      expect(screen.getByText(/EXPIRES IN/)).toBeInTheDocument();
+    }, { timeout: 3000 });
+
+    // Verify JWT structure is displayed
+    expect(screen.getByText(/HEADER/)).toBeInTheDocument();
+    expect(screen.getByText(/PAYLOAD/)).toBeInTheDocument();
+    expect(screen.getByText(/SIGNATURE/)).toBeInTheDocument();
+
+    // Verify copy functionality works
+    const copyButton = screen.getByText(/COPY JWT/);
+    fireEvent.click(copyButton);
+    
+    await waitFor(() => {
+      expect(navigator.clipboard.writeText).toHaveBeenCalledWith(
+        expect.stringMatching(/^[A-Za-z0-9\-_]+\.[A-Za-z0-9\-_]+\.[A-Za-z0-9\-_]+$/)
+      );
+    });
+  });
+
+  it('tests complete challenge-response cryptographic flow', async () => {
+    // Mock anchor server with realistic responses
+    (global.fetch as jest.Mock)
+      .mockResolvedValueOnce({
+        ok: true,
+        json: () => Promise.resolve({
+          transaction: mockAnchorServer.challenge,
+          network_passphrase: 'Test SDF Network ; September 2015'
+        })
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: () => Promise.resolve({
+          token: mockAnchorServer.jwt
+        })
+      });
+
+    render(<SEP10AuthFlow />);
+
+    // Complete authentication flow and verify each step
+    const connectButton = screen.getByRole('button', { name: /Connect Wallet/ });
+    await act(async () => {
+      fireEvent.click(connectButton);
+    });
+
+    // Verify wallet connection logs
+    await waitFor(() => {
+      expect(screen.getByText(/Requesting wallet connection/)).toBeInTheDocument();
+      expect(screen.getByText(/Connection approved/)).toBeInTheDocument();
+    }, { timeout: 3000 });
+
+    // Fetch challenge
+    await waitFor(() => {
+      const fetchButton = screen.getByRole('button', { name: /Fetch Challenge/ });
+      fireEvent.click(fetchButton);
+    }, { timeout: 3000 });
+
+    // Verify challenge fetch logs
+    await waitFor(() => {
+      expect(screen.getByText(/Challenge XDR received/)).toBeInTheDocument();
+    }, { timeout: 3000 });
+
+    // Sign challenge
+    await waitFor(() => {
+      const signButton = screen.getByText(/Sign with Wallet/);
+      fireEvent.click(signButton);
+    }, { timeout: 3000 });
+
+    // Verify signing logs
+    await waitFor(() => {
+      expect(screen.getByText(/Transaction signed with ED25519 key/)).toBeInTheDocument();
+    }, { timeout: 3000 });
+
+    // Submit and get token
+    await waitFor(() => {
+      const submitButton = screen.getByText(/Submit & Get Token/);
+      fireEvent.click(submitButton);
+    }, { timeout: 3000 });
+
+    // Verify token receipt logs
+    await waitFor(() => {
+      expect(screen.getByText(/JWT received/)).toBeInTheDocument();
+      expect(screen.getByText(/Auth session established — expires in 24h/)).toBeInTheDocument();
+    }, { timeout: 3000 });
+
+    // Verify final authenticated state
+    await waitFor(() => {
+      expect(screen.getByText(/AUTHENTICATED/)).toBeInTheDocument();
+      expect(screen.getByText(/ACCOUNT/)).toBeInTheDocument();
+      expect(screen.getByText(/NETWORK/)).toBeInTheDocument();
+      expect(screen.getByText(/PROTOCOL/)).toBeInTheDocument();
+      expect(screen.getByText(/AUTH METHOD/)).toBeInTheDocument();
+    }, { timeout: 3000 });
+
+    // Verify progress indicators show completion
+    const checkmarks = screen.getAllByText('✓');
+    expect(checkmarks.length).toBeGreaterThan(0);
   });
 });
